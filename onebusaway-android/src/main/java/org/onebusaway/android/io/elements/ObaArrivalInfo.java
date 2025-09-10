@@ -358,23 +358,41 @@ public final class ObaArrivalInfo implements Serializable{
      *         Otherwise returns null.
      */
     public String getNumCars(Context context) {
-        ObaRegion currentRegion = Application.get().getCurrentRegion();
-        if(currentRegion == null) return null;
-        boolean isPugetSoundRegion = currentRegion
-                .getName().equals("Puget Sound");
-        boolean vehicleIdAvailable = this.getVehicleId() != null;
-        if (!vehicleIdAvailable || !isPugetSoundRegion) {
-            return null;
-        }
-
-        String[] splitByBracket = this.getVehicleId().split("\\[");
-        if (splitByBracket.length == 2) {
-            int numCars = splitByBracket[1].split("-").length;
-            return context.getResources().getQuantityString(
-                    R.plurals.stop_info_car_count, (int) numCars,
-                    numCars);
-        } else {
-            return null;
-        }
+    // Defensive checks to avoid NullPointerException seen in crash reports
+    if (Application.get() == null) {
+        return null;
     }
+
+    ObaRegion currentRegion = Application.get().getCurrentRegion();
+    if (currentRegion == null) {
+        return null;
+    }
+
+    String regionName = currentRegion.getName();
+    if (regionName == null) {
+        return null;
+    }
+
+    // use literal.equals(...) to avoid any accidental NPEs if we missed checks
+    boolean isPugetSoundRegion = "Puget Sound".equals(regionName);
+
+    String vehicleId = this.getVehicleId();
+    boolean vehicleIdAvailable = vehicleId != null;
+    if (!vehicleIdAvailable || !isPugetSoundRegion) {
+        return null;
+    }
+
+    String[] splitByBracket = vehicleId.split("\\[");
+    if (splitByBracket.length == 2) {
+        int numCars = splitByBracket[1].split("-").length;
+        if (context == null) {
+            return null;
+        }
+        return context.getResources().getQuantityString(
+                R.plurals.stop_info_car_count, numCars, numCars);
+    } else {
+        return null;
+    }
+}
+
 }
